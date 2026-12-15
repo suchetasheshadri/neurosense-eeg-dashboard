@@ -91,7 +91,7 @@ model_table = load_table("model_comparison.csv")
 saved_predictions = load_table("test_predictions.csv")
 # New research experiment results
 band_results = load_table("frequency_band_results.csv")
-participant_results = load_table("participant_wise_results.csv")
+participant_results = pd.read_csv(ROOT / "participant_wise_results.csv")
 st.write("DEBUG — Participant results type:", type(participant_results))
 st.write("DEBUG — Participant results is None:", participant_results is None)
 
