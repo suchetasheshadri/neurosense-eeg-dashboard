@@ -89,6 +89,9 @@ people = load_array("STEW_subjects_demo.npy")
 model = load_classifier()
 model_table = load_table("model_comparison.csv")
 saved_predictions = load_table("test_predictions.csv")
+# New research experiment results
+band_results = load_table("frequency_band_results.csv")
+participant_results = load_table("participant_wise_results.csv")
 
 # ----------------------------- HELPERS -----------------------------
 def style_plot(fig, height=370):
@@ -772,6 +775,148 @@ elif page == "Research results":
 
     The total is 5,940 test windows, with 4,256 correct predictions, giving 71.65% accuracy.
     """)
+    
+    # --------------------------------------------------------
+    # FREQUENCY BAND ABLATION ANALYSIS
+    # --------------------------------------------------------
+    st.markdown("---")
+    st.markdown("## Frequency-band ablation analysis")
+
+    st.write(
+        "This experiment evaluates the contribution of individual "
+        "EEG frequency bands to workload classification. "
+        "Each individual band uses 14 features, while the full "
+        "model uses all 70 features."
+    )
+
+    if band_results is not None:
+        st.markdown("### Frequency-band performance")
+
+        st.dataframe(
+            band_results.style.format({
+                "Accuracy": "{:.2f}%",
+                "F1-score": "{:.4f}"
+            }),
+            use_container_width=True,
+            hide_index=True
+        )
+
+        fig_band = px.bar(
+            band_results,
+            x="Frequency Band",
+            y="Accuracy",
+            text=band_results["Accuracy"].map(lambda v: f"{v:.2f}%"),
+            title="Classification accuracy by EEG frequency band"
+        )
+        fig_band.update_yaxes(range=[0, 100], ticksuffix="%")
+        st.plotly_chart(
+            style_plot(fig_band, 380),
+            use_container_width=True
+        )
+
+        fig_band_f1 = px.bar(
+            band_results,
+            x="Frequency Band",
+            y="F1-score",
+            text=band_results["F1-score"].map(lambda v: f"{v:.4f}"),
+            title="F1-score by EEG frequency band"
+        )
+        fig_band_f1.update_yaxes(range=[0, 1])
+        st.plotly_chart(
+            style_plot(fig_band_f1, 380),
+            use_container_width=True
+        )
+
+        best_band = band_results.loc[
+            band_results["Accuracy"].idxmax()
+        ]
+
+        st.success(
+            f"Best standalone band: {best_band['Frequency Band']} "
+            f"({best_band['Accuracy']:.2f}% accuracy)"
+        )
+
+        st.write(
+            "Delta achieved the highest standalone accuracy of "
+            "76.13%, while the full-feature model achieved 71.65%. "
+            "This indicates that adding more frequency-band features "
+            "did not improve performance in this particular evaluation."
+        )
+
+    else:
+        st.warning(
+            "Frequency-band results CSV was not found. "
+            "Check that frequency_band_results.csv is beside app.py."
+        )
+
+    # --------------------------------------------------------
+    # PARTICIPANT-WISE PERFORMANCE
+    # --------------------------------------------------------
+    st.markdown("---")
+    st.markdown("## Participant-wise generalisation")
+
+    st.write(
+        "The model was evaluated separately for each of the "
+        "10 participants excluded from training. Each participant "
+        "contributed 594 test windows."
+    )
+
+    if participant_results is not None:
+        st.dataframe(
+            participant_results.style.format({
+                "Accuracy (%)": "{:.2f}%",
+                "Precision": "{:.4f}",
+                "Recall": "{:.4f}",
+                "F1-score": "{:.4f}"
+            }),
+            use_container_width=True,
+            hide_index=True
+        )
+
+        fig_people = px.bar(
+            participant_results,
+            x="Participant",
+            y="Accuracy (%)",
+            text=participant_results["Accuracy (%)"].map(
+                lambda v: f"{v:.2f}%"
+            ),
+            title="Random Forest accuracy across unseen participants"
+        )
+
+        fig_people.add_hline(
+            y=71.65,
+            line_dash="dash",
+            annotation_text="Overall accuracy: 71.65%"
+        )
+
+        fig_people.update_yaxes(range=[0, 100], ticksuffix="%")
+        st.plotly_chart(
+            style_plot(fig_people, 420),
+            use_container_width=True
+        )
+
+        mean_accuracy = participant_results["Accuracy (%)"].mean()
+        std_accuracy = participant_results["Accuracy (%)"].std()
+        mean_f1 = participant_results["F1-score"].mean()
+
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Mean participant accuracy", f"{mean_accuracy:.2f}%")
+        c2.metric("Accuracy standard deviation", f"{std_accuracy:.2f}%")
+        c3.metric("Mean participant F1-score", f"{mean_f1:.4f}")
+
+        st.info(
+            "Participant-wise results show that model performance "
+            "varies across unseen individuals. This highlights the "
+            "importance of evaluating EEG models across different "
+            "participants rather than reporting overall accuracy alone."
+        )
+
+    else:
+        st.warning(
+            "Participant-wise results CSV was not found. "
+            "Check that participant_wise_results.csv is beside app.py."
+        )
+
     st.markdown("## What does this result tell us — and what does it not tell us?")
     st.write("The results show that Random Forest learned workload-related patterns from the training participants and classified a majority of windows from unseen test participants correctly. The remaining errors show that EEG workload classification is not perfect. These metrics describe performance on this dataset and split only; they are not clinical validation, and they do not establish emotion, focus or medical-state detection.")
     if model is not None and hasattr(model,"feature_importances_") and len(model.feature_importances_)==70:
