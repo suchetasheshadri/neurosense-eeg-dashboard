@@ -92,7 +92,10 @@ saved_predictions = load_table("test_predictions.csv")
 # New research experiment results
 band_results = load_table("frequency_band_results.csv")
 participant_results = load_table("participant_wise_results.csv")
-
+st.write("DEBUG — App directory:", str(ROOT))
+st.write("DEBUG — Files found:", [f.name for f in ROOT.iterdir()])
+st.write("DEBUG — Participant CSV exists:",
+         (ROOT / "participant_wise_results.csv").exists())
 # ----------------------------- HELPERS -----------------------------
 def style_plot(fig, height=370):
     fig.update_layout(
